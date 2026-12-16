@@ -47,11 +47,12 @@ class Binaural_decoder implements Runnable
 	final int format = AudioFormat.ENCODING_PCM_16BIT;
 	final int buffer_size =
 	    AudioTrack.getMinBufferSize(rate, channels, format) * 10;
-	track = new AudioTrack(AudioManager.STREAM_MUSIC,
-	    rate, channels, format, buffer_size, AudioTrack.MODE_STREAM);
-	short[] t = new short[100];
+	boolean initialized = false;
 	try {
+	    track = new AudioTrack(AudioManager.STREAM_MUSIC,
+		rate, channels, format, buffer_size, AudioTrack.MODE_STREAM);
 	    sbagen_init();
+	    initialized = true;
 	    sbagen_set_parameters(rate, 0, 0, null);
 	    sbagen_parse_seq(sequence);
 	    track.play();
@@ -60,10 +61,15 @@ class Binaural_decoder implements Runnable
 	} catch(InterruptedException e) {
 	    send_status(-1, null);
 	} catch(Exception e) {
-	    send_status(-1, e.getMessage());
+	    send_status(-1, e.toString());
+	} finally {
+	    if(initialized) {
+		sbagen_free_seq();
+		sbagen_exit();
+	    }
+	    if(track != null)
+		track.release();
 	}
-	sbagen_free_seq();
-	sbagen_exit();
     }
 
     void send_status(int t, String e)

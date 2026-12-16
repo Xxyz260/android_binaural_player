@@ -244,15 +244,15 @@ static struct AmpAdj {
 #define H24 (86400000)			// 24 hours
 #define H12 (43200000)			// 12 hours
 
-inline int t_per24(int t0, int t1) {		// Length of period starting at t0, ending at t1.
+static inline int t_per24(int t0, int t1) {		// Length of period starting at t0, ending at t1.
   int td= t1 - t0;				// NB for t0==t1 this gives 24 hours, *NOT 0*
   return td > 0 ? td : td + H24;
 }
-inline int t_per0(int t0, int t1) {		// Length of period starting at t0, ending at t1.
+static inline int t_per0(int t0, int t1) {		// Length of period starting at t0, ending at t1.
   int td= t1 - t0;				// NB for t0==t1 this gives 0 hours
   return td >= 0 ? td : td + H24;
 }
-inline int t_mid(int t0, int t1) {		// Midpoint of period from t0 to t1
+static inline int t_mid(int t0, int t1) {		// Midpoint of period from t0 to t1
   return ((t1 < t0) ? (H24 + t0 + t1) / 2 : (t0 + t1) / 2) % H24;
 }
 
@@ -1208,8 +1208,6 @@ readNameDef() {
 	      ii, in_lin, lin_copy);
 	return -1;
      }
-     waves[ii]= arr;
-     
      while ((p= getWord())) {
 	double dd;
 	char dmy;
@@ -1221,9 +1219,9 @@ readNameDef() {
 	   return -1;
 	}
 	if (dp >= dp1) {
-	   free(arr);
 	   error("Too many samples on line (maximum %d), line %d:\n  %s",
-		 dp1-dp0, in_lin, lin_copy);
+		 (int)(dp1-dp0), in_lin, lin_copy);
+	   free(arr);
 	   return -1;
 	}
 	*dp++= dd;
@@ -1246,8 +1244,11 @@ readNameDef() {
      for (dp= dp0; dp < dp1; dp++)
 	*dp= (*dp - dmin) / (dmax - dmin);
 
-     if(sinc_interpolate(dp0, np, arr) < 0)
+     if(sinc_interpolate(dp0, np, arr) < 0) {
+	 free(arr);
 	 return -1;
+     }
+     waves[ii]= arr;
      
      return 0;
   } 
@@ -1677,7 +1678,11 @@ sbagen_parse_seq(const char *seq)
 {
     int r = 0;
 
+    fast_tim0 = fast_tim1 = -1;
     if(readSeq(seq) < 0) {
+	r = -1;
+    } else if(per == NULL) {
+	error("Sequence has no timed entries.");
 	r = -1;
     } else {
 	if(correctPeriods() < 0)
@@ -1702,8 +1707,10 @@ sbagen_free_seq(void)
 	    free(per);
 	}
     }
-    for(i = 0; i < sizeof(waves) / sizeof(*waves); i++)
+    for(i = 0; i < sizeof(waves) / sizeof(*waves); i++) {
 	free(waves[i]);
+	waves[i] = NULL;
+    }
 }
 
 int
@@ -1724,7 +1731,6 @@ sbagen_get_error(void)
 #include <assert.h>
 #include <jni.h>
 #include <android/log.h>
-#include "tmp/sbagen.h"
 
 static void
 die(JNIEnv *env, char c)
@@ -1811,7 +1817,7 @@ static jmethodID output_method;
 static int
 writeOut(char *buf, int siz)
 {
-    jshortArray *a;
+    jshortArray a;
     int r = 0;
 
     siz /= 2;

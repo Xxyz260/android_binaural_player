@@ -30,10 +30,15 @@ About and copyright
 Usage
 -----
 
-  It should be completely straightforward: install the application on the
-  device; put some binaural sequences on the storage space of the device as
-  files with the ".sbg" extension. Start the application, select the file in
-  the list, put the headphones and click on play.
+  Install the APK, start the app, and use "Open SBG file" to select a
+  sequence with the Android file picker. Review the sequence and tap play.
+  The collection at https://github.com/asish4u/sbagen_idoser can be used
+  after downloading and extracting its SBG files onto the device. It is not
+  bundled with this app.
+
+  Playback continues with the screen off. Android may ask for notification
+  permission so the playback notification can be shown. Use headphones for
+  stereo output.
 
 
 Technical details
@@ -60,7 +65,12 @@ Technical details
 
   Build and Makefile
 
-    This project does not use the official Android build system and
-    directory layout. It rather uses a simple Makefile (with GNU
-    extensions). It can be used as an example on how to build an Android
-    application step by step.
+    The Gradle build uses JDK 17, Gradle 8.11.1, Android SDK 35, NDK
+    27.2.12479018 and CMake 3.22.1. Run `gradle assembleDebug`; the signed
+    debug APK is written to build/outputs/apk/debug/. The Android APK GitHub
+    Actions workflow builds the same APK for ARM and x86 devices, including
+    64-bit and 16 KiB-page devices. Debug keys are intended for testing,
+    not for distributing updates signed with a release key.
+
+    The original Makefile is kept for reference and for the standalone
+    native test, but its old Android SDK/NDK settings are obsolete.

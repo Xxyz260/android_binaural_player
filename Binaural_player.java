@@ -20,14 +20,19 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.Context;
 import android.content.Intent;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.os.Handler;
 import android.os.Message;
 import android.os.Messenger;
+import android.os.PowerManager;
 import android.os.RemoteException;
 
 public class Binaural_player extends Service implements Handler.Callback
@@ -36,6 +41,7 @@ public class Binaural_player extends Service implements Handler.Callback
     boolean playing_paused = false;
     String playing_sequence;
     int playing_total_time;
+    PowerManager.WakeLock wake_lock;
 
     /*
      * Client interraction
@@ -151,7 +157,7 @@ public class Binaural_player extends Service implements Handler.Callback
     void client_send_message(Messenger client, Message msg)
     {
 	if(client == null) {
-	    for(Messenger c : clients)
+	    for(Messenger c : new ArrayList<Messenger>(clients))
 		client_send_message(c, msg);
 	    return;
 	}
@@ -184,9 +190,10 @@ public class Binaural_player extends Service implements Handler.Callback
 	playing_paused = false;
 	decoder = new Binaural_decoder(incoming_messenger, seq);
 	decoder_thread = new Thread(decoder);
+	set_foreground();
+	set_wake_lock(true);
 	decoder_thread.start();
 	client_send_status(null);
-	set_foreground();
     }
 
     void decoder_stop()
@@ -201,6 +208,7 @@ public class Binaural_player extends Service implements Handler.Callback
 	if(decoder == null)
 	    return;
 	decoder.set_command(pause ? 'P' : 'R');
+	set_wake_lock(!pause);
 	playing_paused = pause;
 	client_send_pause(null);
     }
@@ -212,6 +220,7 @@ public class Binaural_player extends Service implements Handler.Callback
 	if(decoder == null)
 	    return;
 	stopForeground(true);
+	set_wake_lock(false);
 	while(true) {
 	    warn("reaping decoder");
 	    try {
@@ -240,21 +249,39 @@ public class Binaural_player extends Service implements Handler.Callback
     {
 	if(clients.size() == 0 && decoder == null) {
 	    stopSelf();
-	    System.exit(0);
 	}
+    }
+
+    void set_wake_lock(boolean held)
+    {
+	if(wake_lock == null) {
+	    PowerManager power = (PowerManager)getSystemService(Context.POWER_SERVICE);
+	    wake_lock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "binaural_player:playback");
+	}
+	if(held && !wake_lock.isHeld())
+	    wake_lock.acquire();
+	else if(!held && wake_lock.isHeld())
+	    wake_lock.release();
     }
 
     void set_foreground()
     {
-	Notification notification = new Notification(R.drawable.icon,
-	    null, System.currentTimeMillis());
-	Intent intent = new Intent();
-	intent.addCategory(Intent.CATEGORY_DEFAULT);
-	intent.setAction(Intent.ACTION_VIEW);
-	intent.setType("application/x-sbagen-sequence");
-	PendingIntent pintent = PendingIntent.getActivity(this, 0, intent, 0);
-	notification.setLatestEventInfo(this, "Binaural player",
-	    null, pintent);
+	String channel = "playback";
+	Notification.Builder builder;
+	if(Build.VERSION.SDK_INT >= 26) {
+	    NotificationManager manager = (NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
+	    manager.createNotificationChannel(new NotificationChannel(channel,
+		"Playback", NotificationManager.IMPORTANCE_LOW));
+	    builder = new Notification.Builder(this, channel);
+	} else {
+	    builder = new Notification.Builder(this);
+	}
+	Intent intent = new Intent(this, Binaural_player_GUI.class);
+	PendingIntent pintent = PendingIntent.getActivity(this, 0, intent,
+	    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+	Notification notification = builder.setSmallIcon(android.R.drawable.ic_media_play)
+	    .setContentTitle("Binaural player").setContentText("Playing sequence")
+	    .setContentIntent(pintent).setOngoing(true).build();
 	startForeground(1, notification);
     }
 
@@ -269,8 +296,9 @@ public class Binaural_player extends Service implements Handler.Callback
     {
 	String[] lines = seq.split("\n");
 	for(int i = lines.length - 1; i >= 0; i--) {
-	    if(lines[i].length() > 0) {
-		sequence_time_parser.reset(lines[i]);
+	    String line = lines[i].trim();
+	    if(line.length() > 0 && !line.startsWith("#")) {
+		sequence_time_parser.reset(line);
 		if(sequence_time_parser.matches()) {
 		    String[] c = sequence_time_parser.group(1).split(":");
 		    int r = 0;
