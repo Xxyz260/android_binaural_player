@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-  package="org.cigaes.binaural_player">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
@@ -8,7 +7,7 @@
   <application android:label="Binaural player" android:icon="@drawable/icon">
     <service android:name=".Binaural_player" android:process=":player"
       android:exported="false" android:foregroundServiceType="mediaPlayback"/>
-    <activity android:name="Binaural_player_GUI"
+    <activity android:name=".Binaural_player_GUI"
       android:label="Binaural player" android:exported="true"
       android:windowSoftInputMode="adjustResize">
       <intent-filter>
