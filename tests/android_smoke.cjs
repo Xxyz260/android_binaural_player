@@ -44,12 +44,10 @@ adb('push', 'tests/smoke.sbg', '/sdcard/Download/Binaural_smoke.sbg');
 adb('shell', 'am', 'start', '-n', pkg + '/.Binaural_player_GUI');
 tap(waitForNode(hasText('Open SBG file')));
 
-let xml = screen();
-if (!xml.includes('Binaural_smoke.sbg')) {
-	const roots = [...xml.matchAll(/<node\b[^>]*>/g)].map(x => x[0]).find(x =>
-		x.includes('content-desc="Show roots"') || x.includes('content-desc="Open navigation drawer"'));
-	if (roots)
-		tap(roots);
+const picker = waitForNode(node => hasText('Binaural_smoke.sbg')(node) ||
+	node.includes('content-desc="Show roots"') || node.includes('content-desc="Open navigation drawer"'));
+if (!hasText('Binaural_smoke.sbg')(picker)) {
+	tap(picker);
 	tap(waitForNode(hasText('Downloads')));
 }
 tap(waitForNode(hasText('Binaural_smoke.sbg')));
