@@ -12,28 +12,28 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Test native parser and playback
         run: |
           gcc -O2 -DBUILD_STANDALONE_TEST=1 -Dmain=sbagen_original_main -c sbagen.c -o /tmp/sbagen.o
           gcc -O2 tests/test_sbagen.c /tmp/sbagen.o -lm -o /tmp/test_sbagen
           /tmp/test_sbagen
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
+      - uses: android-actions/setup-android@v4.0.4
         with:
           packages: 'platform-tools'
           log-accepted-android-sdk-licenses: 'false'
       - name: Install Android tools
         run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6.5.0
         with:
           gradle-version: '8.11.1'
       - name: Build APK
         run: gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Binaural_player-v1.1-debug
           path: build/outputs/apk/debug/*.apk
@@ -43,8 +43,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: Binaural_player-v1.1-debug
           path: apk
