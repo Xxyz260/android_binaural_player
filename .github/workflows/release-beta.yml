@@ -31,8 +31,4 @@ jobs:
             --target 3b3c8eb11e8710d6604c76161cb2a9ad3a04da72 \
             --title 'Binaural player v1.1 beta' \
             --prerelease \
-            --notes 'Android 6.0 and later. Select SBG files through the Android file picker; playback continues in the foreground with the screen off.
-
-Tested on an Android 15 emulator. All 82 files in the sbagen_idoser collection passed parsing and shortened sequence rendering.
-
-This APK is debug-signed. An existing installation signed with another key must be uninstalled before installing it. The SBG files are not included.'
+            --notes 'Android 6.0 and later. Select SBG files through the Android file picker; playback continues in the foreground with the screen off. Tested on an Android 15 emulator. All 82 files in the sbagen_idoser collection passed parsing and shortened sequence rendering. This APK is debug-signed. An existing installation signed with another key must be uninstalled before installing it. The SBG files are not included.'
