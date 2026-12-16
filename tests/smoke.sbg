@@ -1,0 +1,5 @@
+tone: pink/10 440+10/30
+off: -
+NOW tone
++00:00:30 tone ->
++00:00:35 off
