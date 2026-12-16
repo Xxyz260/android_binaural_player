@@ -1,0 +1,38 @@
+name: Publish v1.1 beta
+
+on:
+  push:
+    paths:
+      - .github/workflows/release-beta.yml
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download verified APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 49681033695 --repo "$GITHUB_REPOSITORY" --name Binaural_player-v1.1-debug --dir apk
+          echo '3a2c7b8d249d3caf97c42f0902b35ae77d30140913d8caa9737576cf2ab0ebe5  apk/Binaural_player-debug.apk' | sha256sum --check
+          mv apk/Binaural_player-debug.apk apk/Binaural_player-v1.1-beta.apk
+      - name: Publish beta release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.1-beta apk/Binaural_player-v1.1-beta.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target 3b3c8eb11e8710d6604c76161cb2a9ad3a04da72 \
+            --title 'Binaural player v1.1 beta' \
+            --prerelease \
+            --notes 'Android 6.0 and later. Select SBG files through the Android file picker; playback continues in the foreground with the screen off.
+
+Tested on an Android 15 emulator. All 82 files in the sbagen_idoser collection passed parsing and shortened sequence rendering.
+
+This APK is debug-signed. An existing installation signed with another key must be uninstalled before installing it. The SBG files are not included.'
